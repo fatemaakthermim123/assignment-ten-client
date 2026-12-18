@@ -1,0 +1,59 @@
+import { mongodbAdapter } from "@better-auth/mongo-adapter";
+import { betterAuth } from "better-auth";
+import { jwt } from "better-auth/plugins";
+import { ObjectId } from "mongodb";
+import { db } from "./db";
+
+export const auth = betterAuth({
+  baseURL: process.env.BETTER_AUTH_URL,
+  secret: process.env.BETTER_AUTH_SECRET,
+  database: mongodbAdapter(db),
+  emailAndPassword: {
+    enabled: true,
+    autoSignIn: false,
+  },
+  plugins: [jwt()],
+  user: {
+    additionalFields: {
+      role: { type: "string", defaultValue: "customer", input: false },
+      accountStatus: { type: "string", defaultValue: "active", input: false },
+      storeId: { type: "string", required: false, input: false },
+      storeName: { type: "string", required: false },
+      accountType: { type: "string", required: false },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => {
+            const role = user.accountType === "manager" ? "manager" : "customer";
+            const storeName =
+              typeof user.storeName === "string" ? user.storeName.trim() : "";
+
+            if (role === "manager" && !storeName) {
+              throw new Error("Store name is required for manager accounts");
+            }
+
+            return { data: { ...user, role } };
+          },
+          after: async (user) => {
+            if (user.role !== "manager") {
+              return;
+            }
+
+            const store = await db.collection("stores").insertOne({
+              name: user.storeName,
+              managerId: new ObjectId(user.id),
+              status: "active",
+              createdAt: new Date().toISOString(),
+            });
+
+            await db.collection("user").updateOne(
+              { _id: new ObjectId(user.id) },
+              { $set: { storeId: store.insertedId.toString() } },
+            );
+          },
+        },
+      },
+    },
+  },
+});
