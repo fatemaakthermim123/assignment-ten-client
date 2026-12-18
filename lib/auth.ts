@@ -1,5 +1,5 @@
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
-import { betterAuth } from "better-auth";
+import { betterAuth, type User } from "better-auth";
 import { jwt } from "better-auth/plugins";
 import { ObjectId } from "mongodb";
 import { db } from "./db";
@@ -24,7 +24,7 @@ export const auth = betterAuth({
     databaseHooks: {
       user: {
         create: {
-          before: async (user) => {
+          before: async (user: User & Record<string, unknown>) => {
             const role = user.accountType === "manager" ? "manager" : "customer";
             const storeName =
               typeof user.storeName === "string" ? user.storeName.trim() : "";
@@ -35,7 +35,7 @@ export const auth = betterAuth({
 
             return { data: { ...user, role } };
           },
-          after: async (user) => {
+          after: async (user: User & Record<string, unknown>) => {
             if (user.role !== "manager") {
               return;
             }
