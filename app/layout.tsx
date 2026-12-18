@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "react-hot-toast";
+import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
 import { AuthProvider } from "../context/AuthContext";
 import "./globals.css";
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AuthProvider>
           <Navbar />
           {children}
+          <Footer />
           <Toaster position="top-center" />
         </AuthProvider>
       </body>

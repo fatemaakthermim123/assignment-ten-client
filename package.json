@@ -18,7 +18,6 @@
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
     "embla-carousel-react": "^8.6.0",
-    "firebase": "^13.5.1",
     "input-otp": "^1.5.0",
     "lucide-react": "^1.94.0",
     "mongodb": "^7.10.1",
