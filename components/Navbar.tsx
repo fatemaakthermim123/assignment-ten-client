@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { Leaf, Menu, ShoppingCart } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -22,26 +23,33 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useAuth } from "../context/AuthContext";
+import { authClient } from "../lib/auth-client";
 
 const guestLinks = [
   { href: "/", label: "Home" },
   { href: "/shop", label: "Shop" },
-  { href: "/login", label: "Login" },
-  { href: "/register", label: "Register" },
 ];
 
 export default function Navbar() {
   const pathname = usePathname();
-  const { user, loading, logout } = useAuth();
+  const router = useRouter();
+  const { user, loading } = useAuth();
   const [sheetOpen, setSheetOpen] = useState(false);
   const cartCount = 0;
 
-  const dashboardHref =
+  const roleBase =
     user?.role === "manager"
-      ? "/manager/dashboard"
+      ? "/manager"
       : user?.role === "admin"
-        ? "/admin/dashboard"
-        : "/customer/dashboard";
+        ? "/admin"
+        : "/customer";
+  const dashboardHref = `${roleBase}/dashboard`;
+  const profileHref = `${roleBase}/profile`;
+
+  async function handleSignOut() {
+    await authClient.signOut();
+    router.push("/login");
+  }
 
   const links = user
     ? [
@@ -98,6 +106,17 @@ export default function Navbar() {
               </Link>
             )}
 
+            {!user && (
+              <div className="flex items-center gap-2">
+                <Button variant="outline" onClick={() => router.push("/login")}>
+                  Login
+                </Button>
+                <Button onClick={() => router.push("/register")}>
+                  Register
+                </Button>
+              </div>
+            )}
+
             {user && (
               <DropdownMenu>
                 <DropdownMenuTrigger
@@ -114,9 +133,27 @@ export default function Navbar() {
                   </Avatar>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuLabel>{user.name}</DropdownMenuLabel>
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel>
+                      <div className="flex flex-col">
+                        <span>{user.name}</span>
+                        <span className="text-xs font-normal text-muted-foreground">
+                          {user.email}
+                        </span>
+                      </div>
+                    </DropdownMenuLabel>
+                  </DropdownMenuGroup>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={logout}>Logout</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => router.push(dashboardHref)}>
+                    Dashboard
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => router.push(profileHref)}>
+                    Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleSignOut}>
+                    Sign out
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}

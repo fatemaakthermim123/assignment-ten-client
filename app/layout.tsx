@@ -20,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className="h-full antialiased">
       <body className={`${plusJakartaSans.className} min-h-full flex flex-col`}>
         <AuthProvider>
-          <Navbar />
+          <Navbar></Navbar>
           {children}
           <Footer />
           <Toaster position="top-center" />
