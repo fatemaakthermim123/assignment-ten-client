@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,8 +28,9 @@ import { authClient } from "../../../lib/auth-client";
 
 type Role = "customer" | "manager";
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [role, setRole] = useState<Role>("customer");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -41,6 +42,8 @@ export default function RegisterPage() {
   const [storeName, setStoreName] = useState("");
   const [attempted, setAttempted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const redirect = searchParams.get("redirect");
 
   const hasUpper = /[A-Z]/.test(password);
   const hasLower = /[a-z]/.test(password);
@@ -78,6 +81,20 @@ export default function RegisterPage() {
       toast.error("Registration failed");
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  async function handleGoogleSignIn() {
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: redirect ?? "/",
+      });
+      if (error) {
+        toast.error(error.message ?? "Google sign-in failed");
+      }
+    } catch {
+      toast.error("Google sign-in failed");
     }
   }
 
@@ -267,6 +284,7 @@ export default function RegisterPage() {
                     type="button"
                     variant="outline"
                     className="w-full border-white/50 bg-white/20 backdrop-blur-sm hover:bg-white/35 dark:bg-black/25"
+                    onClick={handleGoogleSignIn}
                   >
                     Continue with Google
                   </Button>
@@ -287,6 +305,14 @@ export default function RegisterPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={null}>
+      <RegisterForm />
+    </Suspense>
   );
 }
    

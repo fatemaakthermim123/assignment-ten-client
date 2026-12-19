@@ -47,6 +47,20 @@ function LoginForm() {
     }
   }, [sessionLoading, user, router]);
 
+  async function handleGoogleSignIn() {
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: redirect ?? "/",
+      });
+      if (error) {
+        toast.error(error.message ?? "Google sign-in failed");
+      }
+    } catch {
+      toast.error("Google sign-in failed");
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSubmitting) {
@@ -180,6 +194,7 @@ function LoginForm() {
                     type="button"
                     variant="outline"
                     className="w-full border-white/50 bg-white/20 backdrop-blur-sm hover:bg-white/35 dark:bg-black/25"
+                    onClick={handleGoogleSignIn}
                   >
                     Continue with Google
                   </Button>
