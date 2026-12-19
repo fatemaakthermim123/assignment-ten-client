@@ -6,6 +6,13 @@ import { db } from "./db";
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
+  trustedOrigins: Array.from(
+    new Set(
+      [process.env.BETTER_AUTH_URL, "http://localhost:3000"]
+        .filter((value): value is string => Boolean(value))
+        .map((value) => new URL(value).origin),
+    ),
+  ),
   secret: process.env.BETTER_AUTH_SECRET,
   database: mongodbAdapter(db),
   emailAndPassword: {
