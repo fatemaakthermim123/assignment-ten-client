@@ -4,9 +4,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import toast from "react-hot-toast";
 
 import { useAuth } from "../../../context/AuthContext";
+import { useCart } from "../../../context/CartContext";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import {
   Breadcrumb,
@@ -51,11 +61,17 @@ function ProductDetail() {
   const id = Array.isArray(rawId) ? rawId[0] : rawId;
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
+  const { addToCart, clearAndAdd } = useCart();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [quantity, setQuantity] = useState(1);
+  const [adding, setAdding] = useState(false);
+  const [conflict, setConflict] = useState<{
+    productId: string;
+    quantity: number;
+  } | null>(null);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -126,6 +142,32 @@ function ProductDetail() {
         </div>
       </main>
     );
+  }
+
+  async function handleAddToCart(): Promise<void> {
+    setAdding(true);
+    try {
+      const result = await addToCart(id, quantity);
+      if (result === "conflict") {
+        setConflict({ productId: id, quantity });
+      }
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function handleClearAndAdd(): Promise<void> {
+    if (!conflict) {
+      return;
+    }
+    const pending = conflict;
+    setConflict(null);
+    setAdding(true);
+    try {
+      await clearAndAdd(pending.productId, pending.quantity);
+    } finally {
+      setAdding(false);
+    }
   }
 
   if (notFound || !product) {
@@ -250,15 +292,42 @@ function ProductDetail() {
             </span>
           </div>
 
-          <Button
-            className="w-full md:w-fit"
-            disabled={product.stock === 0}
-            onClick={() => toast("Cart coming soon")}
-          >
-            Add to Cart
-          </Button>
+          {user?.role !== "manager" && user?.role !== "admin" && (
+            <Button
+              className="w-full md:w-fit"
+              disabled={product.stock === 0 || adding}
+              onClick={() => void handleAddToCart()}
+            >
+              {adding ? "Adding..." : "Add to Cart"}
+            </Button>
+          )}
         </div>
       </div>
+
+      <AlertDialog
+        open={conflict !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setConflict(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cart conflict</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your cart has items from another store. Clear the cart and add
+              this item?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void handleClearAndAdd()}>
+              Clear and add
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </main>
   );
 }

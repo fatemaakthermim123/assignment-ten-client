@@ -23,6 +23,13 @@ type Category = { _id: string; name: string };
 
 const UNITS = ["kg", "gram", "litre", "ml", "piece", "dozen", "pack"] as const;
 
+function sanitizeDecimal(value: string): string {
+  const [integerPart, ...fractionParts] = value.replace(/[^0-9.]/g, "").split(".");
+  return fractionParts.length === 0
+    ? integerPart
+    : `${integerPart}.${fractionParts.join("")}`;
+}
+
 export default function AddProductPage() {
   const { user } = useAuth();
 
@@ -30,8 +37,8 @@ export default function AddProductPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState("");
-  const [price, setPrice] = useState("");
-  const [discountPrice, setDiscountPrice] = useState("");
+  const [priceText, setPriceText] = useState("");
+  const [discountPriceText, setDiscountPriceText] = useState("");
   const [unit, setUnit] = useState("");
   const [stock, setStock] = useState("");
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
@@ -66,16 +73,17 @@ export default function AddProductPage() {
   }, []);
 
   async function handleSubmit(): Promise<void> {
-    const parsedPrice = Number(price);
+    const parsedPrice = Number(priceText);
     const parsedStock = Number(stock);
-    const parsedDiscount = discountPrice.trim() === "" ? null : Number(discountPrice);
+    const parsedDiscount =
+      discountPriceText.trim() === "" ? null : Number(discountPriceText);
 
     if (
       !name.trim() ||
       !description.trim() ||
       !categoryId ||
       !unit ||
-      price.trim() === "" ||
+      priceText.trim() === "" ||
       stock.trim() === "" ||
       !imageDataUrl
     ) {
@@ -138,8 +146,8 @@ export default function AddProductPage() {
       setName("");
       setDescription("");
       setCategoryId("");
-      setPrice("");
-      setDiscountPrice("");
+      setPriceText("");
+      setDiscountPriceText("");
       setUnit("");
       setStock("");
       setImageDataUrl(null);
@@ -244,11 +252,10 @@ export default function AddProductPage() {
                 <Label htmlFor="price">Price</Label>
                 <Input
                   id="price"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={price}
-                  onChange={(event) => setPrice(event.target.value)}
+                  type="text"
+                  inputMode="decimal"
+                  value={priceText}
+                  onChange={(event) => setPriceText(sanitizeDecimal(event.target.value))}
                   placeholder="0.00"
                 />
               </div>
@@ -257,13 +264,21 @@ export default function AddProductPage() {
                 <Label htmlFor="discountPrice">Discount Price (optional)</Label>
                 <Input
                   id="discountPrice"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={discountPrice}
-                  onChange={(event) => setDiscountPrice(event.target.value)}
+                  type="text"
+                  inputMode="decimal"
+                  value={discountPriceText}
+                  onChange={(event) =>
+                    setDiscountPriceText(sanitizeDecimal(event.target.value))
+                  }
                   placeholder="0.00"
                 />
+                {discountPriceText.trim() !== "" &&
+                priceText.trim() !== "" &&
+                Number(discountPriceText) >= Number(priceText) ? (
+                  <p className="text-sm text-destructive">
+                    Discount price must be less than price
+                  </p>
+                ) : null}
               </div>
             </div>
 

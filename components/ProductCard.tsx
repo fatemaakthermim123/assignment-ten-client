@@ -1,10 +1,21 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import toast from "react-hot-toast";
+import { motion } from "framer-motion";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +29,7 @@ import {
 } from "@/components/ui/card";
 
 import { useAuth } from "../context/AuthContext";
+import { useCart } from "../context/CartContext";
 
 type Product = {
   _id: string;
@@ -60,6 +72,12 @@ function getAvailability(stock: number) {
 export default function ProductCard({ product }: { product: Product }) {
   const router = useRouter();
   const { user } = useAuth();
+  const { addToCart, clearAndAdd } = useCart();
+  const [adding, setAdding] = useState(false);
+  const [conflict, setConflict] = useState<{
+    productId: string;
+    quantity: number;
+  } | null>(null);
 
   const detailsHref = `/shop/${product._id}`;
   const hasDiscount =
@@ -72,40 +90,72 @@ export default function ProductCard({ product }: { product: Product }) {
       : 0;
   const availability = getAvailability(product.stock);
 
-  function handleAddToCart() {
+  async function handleAddToCart(): Promise<void> {
     if (!user) {
       router.push(`/login?redirect=${detailsHref}`);
       return;
     }
-    toast("Cart coming soon");
+
+    setAdding(true);
+    try {
+      const result = await addToCart(product._id, 1);
+      if (result === "conflict") {
+        setConflict({ productId: product._id, quantity: 1 });
+      }
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function handleClearAndAdd(): Promise<void> {
+    if (!conflict) {
+      return;
+    }
+    const pending = conflict;
+    setConflict(null);
+    setAdding(true);
+    try {
+      await clearAndAdd(pending.productId, pending.quantity);
+    } finally {
+      setAdding(false);
+    }
   }
 
   return (
-    <Card className="flex h-full w-full flex-col overflow-hidden transition duration-200 hover:-translate-y-1 hover:shadow-lg">
-      <AspectRatio ratio={4 / 3} className="overflow-hidden bg-muted">
-        {product.image ? (
-          <Image
-            src={product.image}
-            alt={product.name}
-            fill
-            unoptimized
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
-            className="object-cover"
-          />
-        ) : (
-          <div className="flex size-full items-center justify-center text-xs text-muted-foreground">
-            No image
-          </div>
-        )}
-      </AspectRatio>
+    <motion.div
+      className="h-full"
+      whileHover={{ y: -6, boxShadow: "0 18px 40px rgba(0, 0, 0, 0.18)" }}
+      transition={{ duration: 0.25 }}
+    >
+      <Card
+        className={`group flex h-full w-full flex-col overflow-hidden rounded-2xl ${
+          product.stock === 0 ? "opacity-60" : ""
+        }`}
+      >
+        <AspectRatio ratio={4 / 3} className="relative overflow-hidden bg-muted">
+          {hasDiscount && (
+            <Badge className="absolute top-2 left-2 z-10 h-5 px-1.5 text-[10px] bg-primary text-white">
+              {discountPercent}% OFF
+            </Badge>
+          )}
+          {product.image ? (
+            <Image
+              src={product.image}
+              alt={product.name}
+              fill
+              unoptimized
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+              className="object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+          ) : (
+            <div className="flex size-full items-center justify-center text-xs text-muted-foreground">
+              No image
+            </div>
+          )}
+        </AspectRatio>
 
       <CardHeader className="gap-1">
-        <div className="flex items-start justify-between gap-2">
-          <CardTitle className="line-clamp-2">{product.name}</CardTitle>
-          {hasDiscount && (
-            <Badge variant="destructive">{discountPercent}% OFF</Badge>
-          )}
-        </div>
+        <CardTitle className="line-clamp-2">{product.name}</CardTitle>
         <CardDescription className="text-xs">{product.storeName}</CardDescription>
         <CardDescription className="text-xs">{product.categoryName}</CardDescription>
       </CardHeader>
@@ -136,14 +186,41 @@ export default function ProductCard({ product }: { product: Product }) {
         >
           View Details
         </Button>
-        <Button
-          className="flex-1"
-          disabled={product.stock === 0}
-          onClick={handleAddToCart}
-        >
-          Add to Cart
-        </Button>
+        {user?.role !== "manager" && user?.role !== "admin" && (
+          <Button
+            className="flex-1"
+            disabled={product.stock === 0 || adding}
+            onClick={() => void handleAddToCart()}
+          >
+            {adding ? "Adding..." : "Add to Cart"}
+          </Button>
+        )}
       </CardFooter>
-    </Card>
+      <AlertDialog
+        open={conflict !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setConflict(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cart conflict</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your cart has items from another store. Clear the cart and add
+              this item?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void handleClearAndAdd()}>
+              Clear and add
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      </Card>
+    </motion.div>
   );
 }

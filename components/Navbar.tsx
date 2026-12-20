@@ -23,6 +23,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useAuth } from "../context/AuthContext";
+import { useCart } from "../context/CartContext";
 import { authClient } from "../lib/auth-client";
 
 const guestLinks = [
@@ -35,7 +36,7 @@ export default function Navbar() {
   const router = useRouter();
   const { user, loading } = useAuth();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const cartCount = 0;
+  const { cartCount } = useCart();
 
   const roleBase =
     user?.role === "manager"
