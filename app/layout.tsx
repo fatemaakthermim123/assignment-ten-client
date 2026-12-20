@@ -5,6 +5,7 @@ import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
 import { AuthProvider } from "../context/AuthContext";
 import "./globals.css";
+import { Suspense } from "react";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -19,8 +20,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className={`${plusJakartaSans.className} min-h-full flex flex-col`}>
-        <AuthProvider>
-          <Navbar></Navbar>
+        <AuthProvider> <Suspense fallback={null}> <Navbar></Navbar></Suspense>
+         
           {children}
           <Footer />
           <Toaster position="top-center" />
