@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "react-hot-toast";
+import AiAssistant from "../components/AiAssistant";
 import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
 import { AuthProvider } from "../context/AuthContext";
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Suspense>
             {children}
             <Footer />
+            <AiAssistant />
             <Toaster position="top-center" />
           </CartProvider>
         </AuthProvider>
